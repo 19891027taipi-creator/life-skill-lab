@@ -1,0 +1,57 @@
+#analytics-consent {
+  position: fixed;
+  inset: auto 1rem 1rem;
+  z-index: 10;
+  width: min(38rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  overflow: auto;
+  margin-inline: auto;
+  padding: 1rem 1.25rem;
+  border: 1px solid #769481;
+  border-radius: 14px;
+  background: #fff;
+  color: #233c32;
+  box-shadow: 0 6px 24px #233c3233;
+  font: 1rem/1.55 system-ui, sans-serif;
+}
+
+#analytics-consent[hidden],
+#analytics-consent button[hidden] {
+  display: none;
+}
+
+#analytics-consent h2 {
+  margin: 0 0 .5rem;
+  font-size: 1.2rem;
+}
+
+#analytics-consent p {
+  margin: .45rem 0;
+}
+
+.analytics-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+#analytics-consent button,
+button.analytics-settings {
+  display: inline-block;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  padding: .45rem .75rem;
+  background: #fff;
+  color: #24523e;
+  font: 650 .9rem/1.45 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+#analytics-consent button:hover,
+button.analytics-settings:hover {
+  background: #e5eddf;
+}
+
+footer button.analytics-settings {
+  margin-top: .75rem;
+}

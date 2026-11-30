@@ -1,7 +1,7 @@
 # life-skill-lab
 生活力アップ研究所の公式Webサイト
 
-## Ver.7.0
+## Ver.8.0
 
 記事は `articles/` に置き、追加時はトップの新着欄・検索対象の記事カードと `sitemap.xml` にURLを追加します。
 
