@@ -1,0 +1,78 @@
+.social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.social a {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #cad8cb;
+  border-radius: 10px;
+  background: #fff;
+  color: #24523e;
+  text-decoration: none;
+}
+
+.social a:hover {
+  background: #e5eddf;
+}
+
+.social a:focus-visible {
+  outline: 2px solid #24523e;
+  outline-offset: 2px;
+}
+
+.sns-icon {
+  display: grid;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 6px;
+  background: #24523e;
+  color: #fff;
+  font: 700 15px/1 system-ui, sans-serif;
+}
+
+.sns-camera {
+  position: relative;
+  display: grid;
+  width: 14px;
+  height: 14px;
+  place-items: center;
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
+}
+
+.sns-camera::before {
+  width: 5px;
+  height: 5px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  content: "";
+}
+
+.sns-camera::after {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+
+.sns-external {
+  margin-inline-start: auto;
+}
+
+@media (max-width: 560px) {
+  .social a {
+    flex: 1 1 138px;
+  }
+}
