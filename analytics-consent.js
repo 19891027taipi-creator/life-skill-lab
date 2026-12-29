@@ -29,6 +29,12 @@
       return { campaign_source: source, campaign_medium: 'social',
         campaign_name: dailyCampaigns.find(c => c === name) };
     }
+    const homeCampaigns = ['profile', 'pinned_intro'];
+    if (pagePath === assetRoot.pathname && medium === 'social' && !params.has('utm_content') &&
+        homeCampaigns.includes(name)) {
+      return { campaign_source: source, campaign_medium: 'social',
+        campaign_name: homeCampaigns.find(c => c === name) };
+    }
     if (pagePath === assetRoot.pathname + 'templates.html' && ['note', 'x'].includes(source) &&
         medium === 'social' && name === 'booth_launch_phase2' && content === 'launch_all') {
       return { campaign_source: source, campaign_medium: 'social',
@@ -58,7 +64,7 @@
     catch { return; }
     if (target.origin !== 'https://taslino-works.booth.pm') return;
     const match = /^\/items\/(\d+)$/.exec(target.pathname);
-    if (match && Object.hasOwn(boothItems, match[1])) {
+    if (match && Object.prototype.hasOwnProperty.call(boothItems, match[1])) {
       frame.contentWindow.trackLifeSkillBoothClick?.(boothItems[match[1]]);
     }
   }
