@@ -1,10 +1,67 @@
 (() => {
   'use strict';
 
-  const key = 'life-skill-lab:analytics-consent:v1';
+  const key = 'life-skill-lab:analytics-consent:v2';
+  const oldKey = 'life-skill-lab:analytics-consent:v1';
   const assetRoot = new URL('.', document.currentScript.src);
   const canonical = new URL(document.querySelector('link[rel="canonical"]').href);
-  const page = { location: canonical.origin + canonical.pathname, title: document.title };
+  // Deliberately map only published/approved campaign labels; never forward raw query values.
+  // A URL with any duplicate UTM field has ambiguous attribution and is ignored.
+  const socialSources = ['x', 'instagram', 'facebook', 'tiktok', 'youtube', 'ameblo', 'note'];
+  const dailyCampaigns = [
+    ...Array.from({ length: 34 }, (_, i) => 'day' + (i + 1)),
+    ...Array.from({ length: 31 }, (_, i) => '202701_day' + (i + 35))
+  ];
+  const referenceContent = {
+    x: 'post_home', instagram: 'bio_home', tiktok: 'bio_home',
+    youtube: 'profile_home', facebook: 'post_home', ameblo: 'article_home', note: 'article_home'
+  };
+  function approvedCampaign(query, pagePath) {
+    const params = new URLSearchParams(query);
+    if ([...params.keys()].some(k => /^utm_/i.test(k) &&
+        (k !== k.toLowerCase() || params.getAll(k).length !== 1))) return {};
+    const source = socialSources.find(s => s === params.get('utm_source'));
+    const medium = params.get('utm_medium');
+    const name = params.get('utm_campaign');
+    const content = params.get('utm_content');
+    if (!source) return {};
+    if (medium === 'social' && !params.has('utm_content') && dailyCampaigns.includes(name)) {
+      return { campaign_source: source, campaign_medium: 'social',
+        campaign_name: dailyCampaigns.find(c => c === name) };
+    }
+    if (pagePath === assetRoot.pathname + 'templates.html' && ['note', 'x'].includes(source) &&
+        medium === 'social' && name === 'booth_launch_phase2' && content === 'launch_all') {
+      return { campaign_source: source, campaign_medium: 'social',
+        campaign_name: 'booth_launch_phase2', campaign_content: 'launch_all' };
+    }
+    const refMedium = ['ameblo', 'note'].includes(source) ? 'owned_media' : 'social';
+    if (pagePath === assetRoot.pathname && medium === refMedium && name === 'lsl_reference' &&
+        content === referenceContent[source]) {
+      return { campaign_source: source, campaign_medium: refMedium,
+        campaign_name: 'lsl_reference', campaign_content: referenceContent[source] };
+    }
+    return {};
+  }
+  const page = { location: canonical.origin + canonical.pathname, title: document.title,
+    campaign: approvedCampaign(location.search, canonical.pathname) };
+  const boothItems = Object.freeze({
+    '9549690': 'booth_click_d101_p', '9549719': 'booth_click_d101_f',
+    '9549721': 'booth_click_d102_p', '9549725': 'booth_click_d102_f',
+    '9549726': 'booth_click_d103_p', '9549727': 'booth_click_d103_f'
+  });
+  function trackBoothClick(event) {
+    if (choice !== 'granted' || !frame) return;
+    const anchor = event.target?.closest?.('a[href]');
+    if (!anchor) return;
+    let target;
+    try { target = new URL(anchor.href, canonical); }
+    catch { return; }
+    if (target.origin !== 'https://taslino-works.booth.pm') return;
+    const match = /^\/items\/(\d+)$/.exec(target.pathname);
+    if (match && Object.hasOwn(boothItems, match[1])) {
+      frame.contentWindow.trackLifeSkillBoothClick?.(boothItems[match[1]]);
+    }
+  }
   const footer = document.querySelector('footer .wrap');
   let choice = readChoice();
   let frame;
@@ -12,7 +69,10 @@
 
   function readChoice() {
     try {
-      return localStorage.getItem(key);
+      const saved = localStorage.getItem(key);
+      if (saved === 'granted' || saved === 'denied') return saved;
+      // Prior refusals remain effective; prior approvals require opt-in for this expanded scope.
+      return localStorage.getItem(oldKey) === 'denied' ? 'denied' : null;
     } catch {
       return null;
     }
@@ -111,6 +171,7 @@
   function choose(next) {
     try {
       localStorage.setItem(key, next);
+      if (next === 'denied') localStorage.setItem(oldKey, 'denied');
     } catch {
       // The choice still applies to the current page when storage is blocked.
     }
@@ -124,7 +185,7 @@
   panel.setAttribute('aria-labelledby', 'analytics-consent-title');
   panel.innerHTML = `
     <h2 id="analytics-consent-title">アクセス解析への同意</h2>
-    <p>同意した場合に、Google アナリティクス（GA4）が Cookie を使い、閲覧ページなどを Google に送信します。サイトの改善に利用し、広告目的には利用しません。</p>
+    <p>同意した場合に、Google アナリティクス（GA4）が Cookie を使い、閲覧ページ、当サイトの既定の告知経路、BOOTH の商品リンクを押した回数などを Google に送信します。サイトと商品案内の改善に利用し、広告目的には利用しません。</p>
     <p><a class="analytics-policy-link">プライバシーポリシー</a></p>
     <p class="analytics-status"></p>
     <div class="analytics-actions">
@@ -151,8 +212,10 @@
   applyChoice(choice);
   render(choice !== 'granted' && choice !== 'denied');
 
+  document.addEventListener('click', trackBoothClick);
+
   window.addEventListener('storage', event => {
-    if (event.key !== null && event.key !== key) return;
+    if (event.key !== null && event.key !== key && event.key !== oldKey) return;
     if (event.storageArea !== localStorage) return;
     applyChoice(readChoice());
     render(!panel.hidden || (choice !== 'granted' && choice !== 'denied'));

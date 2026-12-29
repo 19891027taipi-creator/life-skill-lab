@@ -38,6 +38,8 @@
         gtag('set', 'ads_data_redaction', true);
         const settings = {
           ...pageFields,
+          // Campaign fields are independently mapped to fixed nonpersonal labels by the parent.
+          ...page.campaign,
           send_page_view: false,
           allow_google_signals: false,
           allow_ad_personalization_signals: false,
@@ -46,6 +48,13 @@
         gtag('js', new Date());
         gtag('config', id, settings);
         gtag('event', 'page_view', { ...pageFields, send_to: id });
+        // Track only fixed product event names, not the visitor's destination URL or inputs.
+        const productEvents = new Set(['booth_click_d101_p', 'booth_click_d101_f',
+          'booth_click_d102_p', 'booth_click_d102_f', 'booth_click_d103_p', 'booth_click_d103_f']);
+        window.trackLifeSkillBoothClick = eventName => {
+          if (window['ga-disable-' + id] || !productEvents.has(eventName)) return;
+          gtag('event', eventName, { send_to: id });
+        };
 
         const tag = document.createElement('script');
         tag.async = true;
